@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Video Autoplay Stopper",
+  "description": "Prevents videos from autoplaying.",
+  "version": "1.0",
+  "action": {
+    "default_icon": {
+      "128": "icon128.png"
+    },
+    "default_title": "Click to toggle autoplay ON/OFF"
+  },
+  "icons": {
+    "128": "icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "content_scripts": [
+    {
+      "js": [
+        "inject.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+}
