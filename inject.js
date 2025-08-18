@@ -1,27 +1,29 @@
-function disable_video_autoplay(rootNodes) {
+// Content script: disables autoplay unless hostname is whitelisted or extension disabled.
+
+let isEnabled = true;
+let whitelist = [];
+const pageHost = location.hostname;
+
+function hostInWhitelist(host, list) {
+    return list.some(entry => host === entry || host.endsWith('.' + entry));
+}
+
+function disableVideoAutoplay(rootNodes) {
     if (!isEnabled) return;
+    if (hostInWhitelist(pageHost, whitelist)) return; // Skip on whitelisted sites
 
     let videos = [];
     if (rootNodes && rootNodes.length) {
         const unique = new Set();
         rootNodes.forEach(node => {
-            // Only element nodes
-            if (node.nodeType !== 1) return; // 1 = ELEMENT_NODE
-
-            // If the added node itself is a <video>
+            if (node.nodeType !== 1) return; // ELEMENT_NODE
             if (node.tagName === 'VIDEO') unique.add(node);
-
-            // Any descendant <video> elements
-            if (node.querySelectorAll) {
-                node.querySelectorAll('video').forEach(v => unique.add(v));
-            }
+            if (node.querySelectorAll) node.querySelectorAll('video').forEach(v => unique.add(v));
         });
         videos = Array.from(unique);
     } else {
-        // Fallback / initial pass: all videos in the document
         videos = Array.from(document.querySelectorAll('video'));
     }
-
     videos.forEach(video => {
         video.autoplay = false;
         video.removeAttribute('autoplay');
@@ -29,27 +31,35 @@ function disable_video_autoplay(rootNodes) {
     });
 }
 
-let isEnabled = true; // Default value for the extension
+function loadSettingsAndRun() {
+    chrome.storage.local.get(['isEnabled', 'whitelist'], res => {
+        isEnabled = res.isEnabled !== undefined ? res.isEnabled : true;
+        whitelist = Array.isArray(res.whitelist) ? res.whitelist : [];
+        disableVideoAutoplay();
+    });
+}
 
-// Check if the extension is enabled in chrome.storage.local
-chrome.storage.local.get(['isEnabled'], function(result) {
-    isEnabled = result.isEnabled !== undefined ? result.isEnabled : true; // Default to true if not set
-    disable_video_autoplay();
+loadSettingsAndRun();
+
+chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    let rerun = false;
+    if (changes.isEnabled) { isEnabled = changes.isEnabled.newValue; rerun = true; }
+    if (changes.whitelist) { whitelist = changes.whitelist.newValue || []; rerun = true; }
+    if (rerun) disableVideoAutoplay();
 });
 
-const observer = new MutationObserver(function(mutationsList) {
+const observer = new MutationObserver(mutationsList => {
     const added = [];
-    for (const mutation of mutationsList) {
-        if (mutation.type === 'childList' && mutation.addedNodes.length) {
-            added.push(...mutation.addedNodes);
-        }
+    for (const m of mutationsList) {
+        if (m.type === 'childList' && m.addedNodes.length) added.push(...m.addedNodes);
     }
-    if (added.length) {
-        disable_video_autoplay(added);
-    }
+    if (added.length) disableVideoAutoplay(added);
 });
 
-observer.observe(document.body, {
-    childList: true,
-    subtree: true
-});
+// Wait for body if document_start
+function startObserve() {
+    if (!document.body) return void setTimeout(startObserve, 50);
+    observer.observe(document.body, { childList: true, subtree: true });
+}
+startObserve();

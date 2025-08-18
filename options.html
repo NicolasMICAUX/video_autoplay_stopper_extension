@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Video Autoplay Stopper - Options</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <h1>Video Autoplay Stopper</h1>
+  <section>
+    <label>
+      <input type="checkbox" id="enabledToggle" /> Enable extension
+    </label>
+  </section>
+  <section>
+    <h2>Whitelisted Domains</h2>
+    <div id="addForm">
+      <input id="domainInput" type="text" placeholder="example.com" />
+      <button id="addBtn">Add</button>
+      <button id="resetDefaultsBtn" title="Restore default meeting domains">Reset defaults</button>
+    </div>
+    <ul id="whitelist"></ul>
+  </section>
+  <footer>
+    <small>Domains are matched by exact host or any subdomain.</small>
+  </footer>
+  <script src="options.js"></script>
+</body>
+</html>
